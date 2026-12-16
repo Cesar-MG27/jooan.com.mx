@@ -205,7 +205,7 @@
   function initManifestoSplit() {
     const mtext = ref('manifestoText');
     if (mtext) {
-      const phrase = 'Tú conoces tu negocio. Yo lo convierto en un sitio que trabaja por ti.';
+      const phrase = 'Tú conoces tu negocio. Yo lo convierto en software que trabaja por ti.';
       // El color/transición de .mw viven en css/styles.css
       mtext.innerHTML = phrase.split(' ').map((w) => '<span class="mw">' + w + '</span>').join(' ');
     }
@@ -718,43 +718,81 @@
     if (!N) return;
     const cEl = ref('procCount');
     const barEl = ref('procBar');
-    const clear = () => steps.forEach((s) => s.style.removeProperty('--o'));
+    const pin = ref('procPin');
 
     /* --- Tablet / móvil: sin pin. Los cuatro pasos quedan en columna,
        completos (el CSS los acomoda). --- */
     if (MQ_PROC.matches) {
-      clear();
+      stepsWrap.style.removeProperty('transform');
+      if (pin) pin.style.removeProperty('visibility');
       return;
     }
 
-    // Escritorio: pin + scrub. Cada paso se queda quieto un tramo (HOLD)
-    // y el resto del tramo es el barrido al siguiente. Con menos
-    // movimiento no hay barrido: el paso cambia de golpe.
-    const HOLD = 0.45;
-    const ease = (t) => t * t * (3 - 2 * t);
-    const apply = (p) => {
-      const x = p * (N - 1);
-      const k = Math.min(N - 2, Math.floor(x));
-      const f = x - k;
-      const t = ease(Math.min(1, Math.max(0, (f - HOLD / 2) / (1 - HOLD))));
-      let at = N > 1 ? k + t : 0; // paso actual, fraccionario
-      if (reducedMotion) at = Math.round(at);
-      steps.forEach((s, i) => {
-        const o = Math.max(-1, Math.min(1, i - at));
-        s.style.setProperty('--o', o.toFixed(4));
-      });
-      const active = Math.round(at) + 1;
+    /* Recorrido de Proceso, en tres tramos del progreso del ScrollTrigger:
+       1) SUBIDA (progress < bp): la sección sube hasta quedar fija (bp = ese
+          punto). Durante este tramo Proceso se OCULTA del todo (visibility),
+          y el contenido además espera fuera, por la derecha (x = enter). Así no
+          hay nada que se vea "subir": Proceso solo aparece ya fijo.
+       2) TRASPASO (primer HANDOFF del tramo fijo): ya a pantalla completa, el
+          contenido entra en horizontal desde la derecha (x: enter → 0) al mismo
+          tiempo que el último proyecto sale por la izquierda (handoffLastCard
+          lee state.procHandoff). Es el relevo, a la misma altura.
+       3) PASOS (resto del tramo fijo): como siempre (x: 0 → -distance).
+       HANDOFF: fracción del tramo fijo que dura el relevo. */
+    const HANDOFF = 0.14;
+
+    const apply = (progress) => {
+      const vh = window.innerHeight;
+      const sectionH = section.offsetHeight || vh;
+      const distance = stepsWrap.scrollWidth - stepsWrap.clientWidth;
+      const enter = stepsWrap.clientWidth;                  // fuera, por la derecha
+      const bp = Math.max(0, Math.min(0.9, vh / sectionH)); // progreso al quedar fija
+
+      let x, stepProgress, hp;
+
+      if (reducedMotion) {
+        // Sin relevo ni entrada: los pasos, a saltos, en el tramo fijo.
+        stepProgress = Math.max(0, Math.min(1, (progress - bp) / (1 - bp)));
+        stepProgress = Math.round(stepProgress * N) / N;
+        x = -distance * stepProgress;
+        hp = progress >= bp ? 1 : 0;
+      } else if (progress < bp) {
+        x = enter; stepProgress = 0; hp = 0;                // subida: esperando fuera
+      } else {
+        const p = (progress - bp) / (1 - bp);               // 0..1 dentro del tramo fijo
+        if (p < HANDOFF) {
+          hp = p / HANDOFF;                                 // relevo
+          x = enter * (1 - hp);                             // Proceso entra por la derecha
+          stepProgress = 0;
+        } else {
+          hp = 1;
+          stepProgress = (p - HANDOFF) / (1 - HANDOFF);     // pasos
+          x = -distance * stepProgress;
+        }
+      }
+
+      state.procHandoff = hp; // lo usa handoffLastCard para sacar el último proyecto
+
+      // Mientras sube (aún no queda fija), Proceso se oculta por completo: así
+      // NO se percibe "entrar desde abajo". Reaparece ya fija a pantalla
+      // completa, con el contenido fuera por la derecha, y entra en horizontal
+      // durante el relevo (cuando el último proyecto arranca a la izquierda).
+      if (pin) pin.style.visibility = (!reducedMotion && progress < bp) ? 'hidden' : 'visible';
+
+      gsap.set(stepsWrap, { x: x });
+      const active = Math.max(1, Math.min(N, Math.round(stepProgress * N)));
       if (cEl) cEl.textContent = String(active).padStart(2, '0');
-      if (barEl) barEl.style.width = (p * 100).toFixed(1) + '%';
+      if (barEl) barEl.style.width = (stepProgress * 100).toFixed(1) + '%';
     };
 
     state.procST = ScrollTrigger.create({
       id: 'procST',
       trigger: section,
-      start: 'top top',
+      start: 'top bottom',
       end: 'bottom bottom',
       scrub: 0.6,
       onUpdate: (self) => apply(self.progress),
+      onRefresh: (self) => apply(self.progress),
     });
     ScrollTrigger.refresh();
     apply(0);
@@ -891,6 +929,7 @@
       }
 
       onScrollWork(y, vh);
+      handoffLastCard(vh);
     });
   }
 
@@ -955,6 +994,44 @@
       c.style.setProperty('--x', (lead + (i - at) * step).toFixed(1) + 'px');
       c.style.setProperty('--d', Math.max(-1.5, Math.min(1.5, (mid[i] - c0) / vh)).toFixed(3));
     });
+  }
+
+  /* TRASPASO del último proyecto a Proceso
+     La última tarjeta no sigue subiendo: al llegar al centro se queda a esa
+     altura (--hy compensa el scroll) y, cuando Proceso ya está fijo a pantalla
+     completa, sale por la izquierda (--hx) al mismo ritmo con que Proceso entra
+     por la derecha (state.procHandoff, que escribe apply()). La tarjeta va por
+     encima de Proceso (z-index en el CSS), así el relevo se lee a la misma
+     altura: el proyecto sale, el proceso entra, en un solo movimiento
+     horizontal. Transform puro; en tablet/móvil y con reduced-motion no aplica
+     (ahí Proceso va en columna). */
+  function handoffLastCard(vh) {
+    const cards = state.wkCards;
+    if (!cards || !cards.length) return;
+    const last = cards[cards.length - 1];
+    const clear = () => {
+      last.style.removeProperty('--hx');
+      last.style.removeProperty('--hy');
+    };
+    if (reducedMotion || MQ_PROC.matches) { clear(); return; }
+
+    const parent = last.offsetParent;
+    if (!parent) { clear(); return; }
+
+    // Centro natural de la tarjeta (sin sus transforms): offsetParent no está
+    // transformado, así que su rect es la posición de maquetación.
+    const c0 = vh / 2;
+    const midLast = parent.getBoundingClientRect().top + last.offsetTop + last.offsetHeight / 2;
+    if (midLast >= c0) { clear(); return; } // aún no llega al centro: comportamiento normal
+
+    // Sostener en el centro (aunque la página siga bajando) y sacarla por la
+    // izquierda al ritmo del relevo de Proceso (state.procHandoff: 0 = esperando
+    // fija, 1 = fuera). --hx la saca de cuadro (pantalla + ancho de tarjeta).
+    const hp = state.procHandoff || 0;
+    const exitX = window.innerWidth + last.offsetWidth;
+    last.style.setProperty('--hy', (c0 - midLast).toFixed(1) + 'px');
+    last.style.setProperty('--hx', (-hp * exitX).toFixed(1) + 'px');
+    last.style.setProperty('--d', '0'); // sin parallax mientras se sostiene
   }
 
   /* ----------------------------------------------------------
@@ -1051,7 +1128,22 @@
     document.addEventListener('click', (e) => {
       const el = e.target.closest && e.target.closest('[data-cta]');
       if (!el) return;
-      track('cta_click', ctaDatos(el));
+      const datos = ctaDatos(el);
+      track('cta_click', datos);
+      // Cerrar el loop del canal primario: un clic a WhatsApp es intención de
+      // contacto (no vemos dentro de la conversación). Se cuenta como lead una
+      // sola vez por carga para no inflar. Márcalo como evento clave en GA4,
+      // junto con el del formulario, para tener la conversión completa.
+      if (datos.cta_canal === 'whatsapp' && !state.waLead) {
+        state.waLead = true;
+        track('generate_lead', {
+          cta_id: datos.cta_id,
+          cta_canal: 'whatsapp',
+          cta_seccion: datos.cta_seccion,
+          cta_pagina: PAGINA,
+          cta_destino: datos.cta_destino,
+        });
+      }
     }, true);
 
     // Página de error: la URL rota la da location, pero de dónde salió
@@ -1122,6 +1214,19 @@
   /* ----------------------------------------------------------
      FORMULARIO — envío real vía PHP (api/contact.php)
      ---------------------------------------------------------- */
+
+  /* Valor de OPORTUNIDAD por alcance (MXN) para priorizar leads en GA4.
+     NO es precio publicado ni ingreso facturado: es un peso interno para
+     ordenar el embudo; la fuente de verdad de precios es el panel. */
+  const OPORTUNIDAD = {
+    sitio: 10000,
+    aplicacion: 30000,
+    reservaciones: 20000,
+    tienda: 25000,
+    operacion: 12000,
+    sin_definir: 0,
+  };
+
   function initForm() {
     const form = ref('formEl');
     if (!form) return;
@@ -1162,17 +1267,17 @@
       if (data.id && !(trampa && trampa.value)) {
         const sel = form.querySelector('select[name="producto"]');
         const op = sel && sel.selectedIndex >= 0 ? sel.options[sel.selectedIndex] : null;
-        const precio = op ? parseInt(op.getAttribute('data-precio') || '', 10) : NaN;
+        const producto = (op && op.getAttribute('data-producto')) || 'sin_definir';
         track('generate_lead', {
           cta_id: 'contacto_formulario',
           cta_canal: 'formulario',
           cta_seccion: 'contacto',
           cta_pagina: PAGINA,
-          form_producto: (op && op.getAttribute('data-producto')) || 'sin_definir',
-          // Valor de OPORTUNIDAD, no de ingreso: es el precio publicado del
-          // alcance que marcó el visitante, no dinero facturado.
+          form_producto: producto,
+          // Valor de OPORTUNIDAD, no de ingreso: peso interno del alcance
+          // elegido para priorizar leads en GA4 (no es precio ni facturación).
           currency: 'MXN',
-          value: isNaN(precio) ? 0 : precio,
+          value: OPORTUNIDAD[producto] || 0,
         });
       }
 
