@@ -513,11 +513,6 @@ html.intro-visto .preloader {
   letter-spacing: -0.03em;
   color: inherit;
 }
-/* En la portada el logo solo aparece al dejar atrás el hero (lo anima main.js) */
-.nav-logo--float {
-  opacity: 0;
-  transition: opacity 0.5s ease;
-}
 
 .nav-clock {
   font-family: var(--mono);
@@ -868,52 +863,26 @@ html.js .hero-rule {
   transform: scaleX(0);
 }
 
-/* Espécimen: "joan" a la izquierda y la promesa (H1) a la derecha, con
-   la última línea del H1 sobre la línea base de la firma. El bloque se
-   apoya en el filete inferior; el aire sobrante queda arriba.
-   --wm (tamaño de la firma) se limita por ancho y por alto: con la
-   promesa al lado, el hero entero cabe sin scroll. */
+/* La promesa (H1) centrada arriba; Lumo (búho 3D) se para al centro del
+   pie y su cabeza se encima un poco sobre la última línea.
+   La firma "joan" ya no va aquí: vive fija en la nav. */
 .hero-stage {
-  --wm: clamp(180px, min(26vw, 46vh), 500px);
   position: relative;
+  z-index: 1;
   flex: 1;
   display: flex;
   flex-direction: column;
-  justify-content: flex-end;
+  align-items: center;
+  justify-content: flex-start;
   width: 100%;
-  padding-top: clamp(20px, 3vh, 40px);
+  padding-top: clamp(28px, 6vh, 80px);
+  text-align: center;
 }
-.hero-lockup {
-  display: flex;
-  gap: clamp(32px, 4vw, 80px);
-  align-items: flex-end; /* respaldo sin soporte de last baseline */
-  align-items: last baseline;
-}
-.word {
-  flex: none;
-  margin: 0;
-  padding: 0.1em 0 0.24em 0.16em;
-  font-family: var(--serif);
-  font-weight: 400;
-  font-size: var(--wm);
-  line-height: 0.92;
-  letter-spacing: -0.02em;
-  color: var(--tx);
-  cursor: default;
-  transition:
-    letter-spacing 0.6s var(--ease),
-    color 0.6s ease;
-}
-html.js .word {
-  clip-path: inset(0 100% 0 0);
-}
-/* .word:hover { letter-spacing:0.01em; color:var(--accent); } */
 
 .hero-title {
-  flex: 1 1 0;
-  min-width: 0;
   margin: 0;
-  font-size: clamp(34px, 3.6vw, 80px);
+  max-width: 19em;
+  font-size: clamp(34px, 4.4vw, 92px);
 }
 /* La promesa concreta, en la serif de la firma y en el acento */
 .hero-title-em {
@@ -926,25 +895,76 @@ html.js .word {
   color: var(--accent);
 }
 
-/* Descripción a la izquierda, enlaces a la derecha */
+/* Lumo: capa sobre el hero. lumo-hero.js fija top, alto y ancho (y
+   --lumo-w en .hero); main.js le aplica el mismo parallax que al pie.
+   Sin WebGL la capa se oculta (hidden) y el hero queda como texto. */
+.hero-lumo {
+  position: absolute;
+  z-index: 2;
+  left: 0;
+  right: 0;
+  top: 40%;
+  height: 55%;
+  width: min(40vw, 640px);
+  margin: 0 auto;
+}
+.hero-lumo-in {
+  width: 100%;
+  height: 100%;
+}
+
+/* Descripción a la izquierda y enlaces a la derecha; la columna central
+   (del ancho del búho) queda libre para que Lumo pise el filete. */
 .hero-foot {
+  position: relative;
+  z-index: 3;
   margin-top: 24px;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) var(--lumo-w, 36vw) minmax(0, 1fr);
   align-items: end;
-  gap: 20px 56px;
+  gap: 20px 32px;
 }
 .hero-sub {
+  grid-column: 1;
   margin: 0;
-  max-width: 64ch;
-  font-size: clamp(16px, 1.2vw, 19px);
+  max-width: 44ch;
+  font-size: clamp(16px, 1.15vw, 19px);
   line-height: 1.5;
   color: var(--tx-3);
 }
 .hero-ctas {
+  grid-column: 3;
+  justify-self: end;
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   align-items: center;
-  gap: 28px;
+  gap: 14px 28px;
+}
+
+/* Botón principal relleno (mismo trato que la tarjeta destacada de precios) */
+.cta-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 0 24px;
+  border-radius: 100px;
+  background: var(--accent);
+  color: #fff6ef;
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  transition: background 0.35s ease;
+}
+.cta-btn .arrow {
+  transition: transform 0.35s var(--ease);
+}
+.cta-btn:hover {
+  background: var(--accent-deep);
+}
+.cta-btn:hover .arrow {
+  transform: translate(2px, -2px);
 }
 
 /* Entrada escalonada del hero (main.js escribe la transición) */
@@ -3069,28 +3089,28 @@ html.js [data-proyecto] {
    Al lado de la firma, la promesa quedaría en una columna estrecha.
    Se apilan firma, promesa, descripción y enlaces. */
 @media (max-width: 900px), (orientation: portrait) {
-  /* En vertical sobra alto: el bloque se centra entre los filetes */
+  /* En vertical el búho va entre la promesa y el filete inferior:
+     el escenario guarda alto para él (lumo-hero.js lo acomoda ahí). */
   .hero-stage {
-    --wm: clamp(110px, min(38vw, 30vh), 360px);
-    justify-content: center;
-    padding-bottom: clamp(14px, 2.4vh, 28px);
-  }
-  .hero-lockup {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: clamp(8px, 1.6vh, 20px);
+    min-height: clamp(340px, 52svh, 640px);
   }
   .hero-title {
-    flex: none;
-    max-width: 18em;
+    max-width: 16em;
     font-size: clamp(28px, min(5.6vw, 6vh), 56px);
   }
   .hero-foot {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    text-align: center;
+  }
+  .hero-sub,
+  .hero-ctas {
+    grid-column: 1;
   }
   .hero-ctas {
-    flex-wrap: wrap;
-    gap: 4px 28px;
+    justify-self: center;
+    justify-content: center;
+    gap: 12px 24px;
   }
 }
 
@@ -3184,15 +3204,9 @@ html.js [data-proyecto] {
   .hero-meta > :nth-child(even) {
     text-align: right;
   }
-  /* La firma llega casi al ancho completo; firma y titular crecen solo
-     si la altura lo permite (en 360×740 todo sigue cabiendo). */
   .hero-stage {
-    --wm: clamp(96px, min(40vw, 18.5vh), 170px);
-    padding-top: 14px;
-    justify-content: flex-end;
-  }
-  .hero .word {
-    padding: 0.06em 0 0.14em 0.08em;
+    min-height: clamp(300px, 46svh, 420px);
+    padding-top: 22px;
   }
   .hero-foot {
     gap: 20px;
@@ -3533,6 +3547,7 @@ html.js [data-proyecto] {
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.28);
   transition:
     transform 0.3s var(--ease),
+    opacity 0.3s ease,
     background 0.3s ease;
 }
 .wa-float:hover {
@@ -3551,6 +3566,13 @@ html.js [data-proyecto] {
   /* Con el menú móvil abierto, el botón estorbaría: se esconde */
   html.menu-open .wa-float {
     display: none;
+  }
+  /* Con el botón de WhatsApp del hero a la vista, el flotante sobra
+     (main.js → initHeroWhatsApp) */
+  html.hero-wa-visible .wa-float {
+    opacity: 0;
+    transform: translateY(16px);
+    pointer-events: none;
   }
 }
 @media (prefers-reduced-motion: reduce) {

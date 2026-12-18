@@ -51,6 +51,7 @@
     initCursor();
     initMobileMenu();
     initWorkPath();
+    initHeroWhatsApp();
 
     // Motor de scroll (rAF throttle)
     state.onScroll = onScroll;
@@ -831,6 +832,19 @@
   }
 
   /* ----------------------------------------------------------
+     BOTÓN FLOTANTE vs. BOTÓN DEL HERO (móvil)
+     Mientras el botón de WhatsApp del hero está a la vista, el flotante
+     sobra y tapaba "Ver soluciones": se esconde y vuelve al bajar.
+     ---------------------------------------------------------- */
+  function initHeroWhatsApp() {
+    const btn = document.querySelector('[data-cta="hero_whatsapp"]');
+    if (!btn || !('IntersectionObserver' in window)) return;
+    new IntersectionObserver((entries) => {
+      document.documentElement.classList.toggle('hero-wa-visible', entries[0].isIntersecting);
+    }).observe(btn);
+  }
+
+  /* ----------------------------------------------------------
      REVELADO DEL HERO
      ---------------------------------------------------------- */
   function revealHero() {
@@ -850,8 +864,6 @@
       flip(ref(r), 'transform 1.1s cubic-bezier(0.22,1,0.36,1)', 0.05 + 0.12 * i,
         (el) => { el.style.transform = 'scaleX(1)'; });
     });
-    flip(ref('word'), 'clip-path 1.25s cubic-bezier(0.76,0,0.24,1)', 0.28,
-      (el) => { el.style.clipPath = 'inset(0 0% 0 0)'; });
 
     // Escalonado corto: la promesa (H1) tiene que leerse en ~2 s.
     const ins = hero ? hero.querySelectorAll('[data-hero-in]') : [];
@@ -873,10 +885,6 @@
       state.raf = null;
       const y = window.scrollY || window.pageYOffset;
       const vh = window.innerHeight;
-
-      // Logo central de la nav tras el hero
-      const nl = ref('navLogo');
-      if (nl) nl.style.opacity = y > vh * 0.75 ? '1' : '0';
 
       // Velo bajo la nav: en móvil el contenido pasa por debajo y sin
       // fondo se vuelve ilegible. Arriba del todo sigue flotando limpia.
@@ -901,6 +909,13 @@
           wm.style.opacity = String(1 - p);
           const foot = ref('heroFoot');
           if (foot) foot.style.transform = 'translateY(' + dy + 'px)';
+          // Lumo sube junto con el pie y se desvanece un poco después que
+          // la promesa, para no quedar debajo de la nav
+          const lb = ref('lumo');
+          if (lb) {
+            lb.style.transform = 'translateY(' + dy + 'px)';
+            lb.style.opacity = String(1 - Math.max(0, p - 0.25) / 0.75);
+          }
         }
       }
 
