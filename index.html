@@ -58,6 +58,10 @@
 <script defer src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
 <script defer src="js/main.js?v=14"></script>
+<!-- Lumo (búho 3D del hero): Three.js por CDN y lumo.js por import map,
+     así el ?v= del deploy también le cambia la versión a lumo.js -->
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/","lumo":"./js/lumo.js?v=14"}}</script>
+<script type="module" src="js/lumo-hero.js?v=14"></script>
 
 <!-- Google tag (gtag.js) -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-YN6P41N6KZ"></script>
@@ -180,7 +184,7 @@
       <a href="#soluciones" class="lk-dim nav-link">Soluciones</a>
     </div>
 
-    <a data-ref="navLogo" href="#inicio" class="nav-logo nav-logo--float">joan</a>
+    <a data-ref="navLogo" href="#inicio" class="nav-logo">joan</a>
 
     <div class="nav-right">
       <span data-ref="navClock" class="nav-clock">MX —:—</span>
@@ -249,25 +253,25 @@
       <div data-ref="railTop" class="hero-rule hero-rule--top" aria-hidden="true"></div>
     </div>
 
-    <!-- ESPÉCIMEN: la firma y la promesa (H1) sobre la misma línea base.
-         "joan" y la palabra enfatizada del H1 ("necesita.") van en la
-         serif: se leen como un bloque. -->
+    <!-- LA PROMESA (H1), centrada arriba. La firma "joan" vive en la nav. -->
     <div data-ref="wordmark" class="hero-stage">
-      <div class="hero-lockup">
-        <p data-ref="word" class="word" aria-hidden="true">joan</p>
-        <h1 data-hero-in class="h-sec hero-title">Construyo el software que tu negocio <span class="hero-title-em">necesita.</span></h1>
-      </div>
+      <h1 data-hero-in class="h-sec hero-title">Construyo el software que tu negocio <span class="hero-title-em">necesita.</span></h1>
+    </div>
+
+    <!-- LUMO: búho 3D centrado al pie, con la cabeza un poco encimada sobre
+         el H1. js/lumo-hero.js lo carga y fija su tamaño y posición. -->
+    <div data-ref="lumo" class="hero-lumo">
+      <div data-ref="lumoSlot" data-hero-in class="hero-lumo-in"></div>
     </div>
 
     <!-- FILETE INFERIOR + DESCRIPCIÓN Y ENLACES -->
     <div data-ref="heroFoot" class="full">
       <div data-ref="railBot" class="hero-rule" aria-hidden="true"></div>
       <div class="hero-foot">
-        <p data-hero-in class="hero-sub">Sitios web, aplicaciones, sistemas de reservación y tiendas en línea. Tú me cuentas qué necesita tu negocio; yo lo diseño, lo programo y respondo por el resultado. En CDMX, para cualquier giro.</p>
+        <p data-hero-in class="hero-sub">Sitios web, aplicaciones, sistemas de reservación y tiendas en línea. Yo lo diseño, lo programo y respondo por el resultado. Desde CDMX, para cualquier giro.</p>
         <div data-hero-in class="hero-ctas">
-          <a data-cta="hero_whatsapp" href="https://wa.me/525634559095?text=Hola%20joan%2C%20vi%20tu%20sitio%20y%20me%20gustar%C3%ADa%20platicar%20sobre%20un%20proyecto." target="_blank" rel="noopener" class="cta-underline">Escríbeme por WhatsApp <span class="arrow" aria-hidden="true">↗</span></a>
+          <a data-cta="hero_whatsapp" href="https://wa.me/525634559095?text=Hola%20joan%2C%20vi%20tu%20sitio%20y%20me%20gustar%C3%ADa%20platicar%20sobre%20un%20proyecto." target="_blank" rel="noopener" class="cta-btn">Escríbeme por WhatsApp <span class="arrow" aria-hidden="true">↗</span></a>
           <a data-cta="hero_ver_soluciones" href="#soluciones" class="cta-underline">Ver soluciones <span class="arrow" aria-hidden="true">→</span></a>
-          <a data-cta="hero_ver_trabajo" href="#trabajo" class="cta-underline">Ver el trabajo <span class="arrow" aria-hidden="true">↓</span></a>
         </div>
       </div>
     </div>

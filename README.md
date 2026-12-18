@@ -18,7 +18,9 @@ wwwJoan/
 │   └── styles.css      ← TODOS los estilos del sitio
 ├── js/
 │   ├── main.js         ← Preloader, scroll, tema, animaciones, envío del form
-│   └── proyectos.js    ← Datos de las fichas + render de proyecto.html
+│   ├── proyectos.js    ← Datos de las fichas + render de proyecto.html
+│   ├── lumo.js         ← Lumo, el búho 3D (Three.js): modelo, materiales e interacción
+│   └── lumo-hero.js    ← Monta a Lumo en el hero y lo acomoda bajo la promesa
 ├── api/
 │   ├── contact.php     ← Recibe el formulario y envía el correo
 │   ├── smtp.php        ← Cliente SMTP sin dependencias
@@ -32,6 +34,23 @@ wwwJoan/
 
 > Las librerías de animación (GSAP, ScrollTrigger, Lenis) y las fuentes se cargan
 > por CDN; no hay que instalarlas ni compilar nada.
+
+## Lumo (búho 3D del hero)
+
+El hero muestra la promesa centrada y a **Lumo** parado al pie, con la cabeza
+un poco encimada sobre "necesita.". Te sigue con la mirada, salta al hacerle
+clic y se puede girar arrastrándolo (en móvil solo responde al toque, para no
+estorbar el scroll).
+
+- Three.js 0.170 llega por CDN con el **import map** del `<head>` de
+  `index.html`. `lumo.js` también se importa por ese mapa (`"lumo"`), así el
+  `?v=` que pone el deploy le cambia la versión y no se queda en caché.
+- `js/lumo-hero.js` lo carga cuando la página ya terminó de pintar, y calcula
+  su tamaño y posición a partir del alto del `<h1>`. Toma el naranja de
+  `--accent` y `--accent-soft`.
+- Sin WebGL, o si falla la carga, la capa `.hero-lumo` se oculta y el hero
+  queda como texto.
+- Con `prefers-reduced-motion` no flota, no parpadea y no salta.
 
 ## Estilos
 
@@ -64,8 +83,8 @@ Ya configurado en las tres páginas:
   (lo inyecta `proyectos.js`, que además reescribe título, descripción,
   canónica y Open Graph según el `?p=slug`).
 - `robots.txt` + `sitemap.xml` con la portada y las cinco fichas.
-- `<h1>` real en cada página. En la portada el wordmark lleva un texto
-  descriptivo solo para lectores de pantalla (`.sr-only`).
+- `<h1>` real en cada página. En la portada es la promesa del hero; la firma
+  "joan" vive en la nav.
 - Imágenes en WebP con `width`/`height` (sin saltos de layout), `loading="lazy"`
   y `alt` descriptivo.
 
