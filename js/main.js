@@ -42,7 +42,8 @@
     const root = ref('root');
     if (!root) return;
 
-    initPreloader();
+    initHeroRotator();   // antes del preloader: deja listo state.startHeroRotator
+    initPreloader();     // en visitas de regreso llama a revealHero() de inmediato
     initReveal(root);
     initManifestoSplit();
     initTheme();
@@ -51,6 +52,7 @@
     initCursor();
     initMobileMenu();
     initWorkPath();
+    initHeroWhatsApp();
 
     // Motor de scroll (rAF throttle)
     state.onScroll = onScroll;
@@ -225,9 +227,11 @@
     const resolve = (pref) =>
       (pref === 'dark' || (pref === 'device' && mq.matches)) ? 'dark' : 'light';
 
+    // Override temporal (Lumo agresivo fuerza oscuro); null = seguir la preferencia.
+    let override = null;
     const paint = () => {
       const pref = read();
-      root.dataset.theme = resolve(pref);
+      root.dataset.theme = override || resolve(pref);
       document.querySelectorAll('[data-theme-opt]').forEach((btn) => {
         const on = btn.getAttribute('data-theme-opt') === pref;
         btn.style.opacity = on ? '1' : '0.4';
@@ -247,6 +251,13 @@
 
     const onMqChange = () => { if (read() === 'device') paint(); };
     mq.addEventListener ? mq.addEventListener('change', onMqChange) : mq.addListener(onMqChange);
+
+    // Lumo agresivo ⇒ el sitio se fuerza a oscuro; al salir, vuelve a la preferencia.
+    document.addEventListener('lumo:aggro', (e) => {
+      override = (e.detail && e.detail.on) ? 'dark' : null;
+      paint();
+    });
+
     paint();
   }
 
@@ -354,7 +365,7 @@
      El punto se dibuja EXACTAMENTE en clientX/clientY (sustituye
      al cursor del sistema, así que no puede ir con retraso); la
      estela y el anillo sí flotan detrás, con suavizado independiente
-     de los fps. Sobre superficies naranjas el color se invierte.
+     de los fps. Sobre superficies azules el color se invierte.
      ---------------------------------------------------------- */
   function initCursor() {
     if (reducedMotion) return;
@@ -385,7 +396,7 @@
     resize();
     window.addEventListener('resize', resize);
 
-    /* --- Color: naranja de acento y su inverso sobre naranja --- */
+    /* --- Color azul de acento y su inverso sobre azul --- */
     const cssVar = (name, fallback) => {
       const v = (getComputedStyle(document.documentElement)
         .getPropertyValue(name) || '').trim();
@@ -408,11 +419,11 @@
       return { r: n[0], g: n[1], b: n[2], a: n.length > 3 ? n[3] : 1 };
     };
 
-    const ACCENT = parseColor(cssVar('--accent', '#E5541F')) || { r: 229, g: 84, b: 31, a: 1 };
+    const ACCENT = parseColor(cssVar('--accent', '#165FCD')) || { r: 22, g: 95, b: 205, a: 1 };
     const INVERT = parseColor(cssVar('--on-ink', '#EBE5D7')) || { r: 235, g: 229, b: 215, a: 1 };
 
-    // ¿Este color es un naranja de marca? (tono cálido, saturado, ni muy claro ni muy oscuro)
-    const isOrangeColor = (c) => {
+    // ¿Este color es azul de marca? (tono frío, saturado, ni muy claro ni muy oscuro)
+    const isAccentColor = (c) => {
       if (!c || c.a < 0.55) return false;
       const r = c.r / 255, g = c.g / 255, b = c.b / 255;
       const max = Math.max(r, g, b), min = Math.min(r, g, b);
@@ -422,20 +433,19 @@
       if (!d) return false;
       const s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
       if (s < 0.45) return false;
-      if (max !== r) return false;               // el rojo debe dominar
-      let hue = ((g - b) / d) * 60;
-      if (hue < 0) hue += 360;
-      return hue >= 4 && hue <= 48;
+      if (max !== b) return false;               // el azul debe dominar
+      let hue = ((r - g) / d) * 60 + 240;
+      return hue >= 185 && hue <= 255;
     };
 
     // Sube por el árbol hasta el primer fondo opaco y lo evalúa
-    const overOrange = (el) => {
+    const overAccent = (el) => {
       let n = el;
       let guard = 0;
       while (n && n.nodeType === 1 && guard++ < 12) {
         if (n.hasAttribute('data-cursor-invert')) return true;
         const c = parseColor(getComputedStyle(n).backgroundColor);
-        if (c && c.a > 0.55) return isOrangeColor(c);
+        if (c && c.a > 0.55) return isAccentColor(c);
         n = n.parentElement;
       }
       return false;
@@ -462,7 +472,7 @@
     const start = () => { if (!raf) raf = requestAnimationFrame(frame); };
 
     const setMode = (el) => {
-      colTo = overOrange(el) ? INVERT : ACCENT;
+      colTo = overAccent(el) ? INVERT : ACCENT;
       let next = 'default';
       if (el && el.closest) {
         if (el.closest(TEXT)) next = 'text';
@@ -667,7 +677,14 @@
         const target = document.querySelector(id);
         if (!target) return;
         e.preventDefault();
-        lenis.scrollTo(target, { offset: -navOffset(), duration: 1.4 });
+        const go = () => lenis.scrollTo(target, { offset: -navOffset(), duration: 1.4 });
+        // Botón flotante: Lumo dispara el haz y el scroll espera a que llegue al
+        // botón. __lumoFireBeam devuelve los ms hasta el impacto (0 si no disparó
+        // —reduced-motion, sin WebGL, Lumo fuera de vista—), y entonces baja.
+        const ms = a.classList.contains('cta-fab')
+          && typeof window.__lumoFireBeam === 'function'
+          && window.__lumoFireBeam(a);
+        if (ms) setTimeout(go, ms); else go();
       });
     };
     boot();
@@ -831,6 +848,101 @@
   }
 
   /* ----------------------------------------------------------
+     BOTÓN FLOTANTE vs. BOTÓN DEL HERO (móvil)
+     Mientras el botón de WhatsApp del hero está a la vista, el flotante
+     sobra y tapaba "Ver soluciones": se esconde y vuelve al bajar.
+     ---------------------------------------------------------- */
+  function initHeroWhatsApp() {
+    const btn = document.querySelector('[data-cta="hero_whatsapp"]');
+    if (!btn || !('IntersectionObserver' in window)) return;
+    new IntersectionObserver((entries) => {
+      document.documentElement.classList.toggle('hero-wa-visible', entries[0].isIntersecting);
+    }).observe(btn);
+  }
+
+  /* ----------------------------------------------------------
+     ROTADOR DEL HERO — "¿Tu negocio necesita [producto]?"
+     El producto rota solo (rolodex): la palabra sale hacia arriba recortada
+     por la máscara de .hero-rot (overflow:hidden) mientras la siguiente entra
+     desde abajo; el ancho de .hero-rot se anima para que el "?" se deslice.
+     La palabra visible vive en el flujo (así el "?" queda bien sin JS); solo
+     durante el cambio hay dos capas absolutas centradas. revealHero() lo arranca.
+     ---------------------------------------------------------- */
+  const HERO_WORDS = ['website', 'software', 'catálogo', 'reservaciones', 'menú'];
+  const HERO_ROT_CADENCE = 2200;   // ms que se queda cada palabra
+  const HERO_ROT_DUR = 0.55;       // s de la transición de deslizamiento
+
+  function initHeroRotator() {
+    const rot = document.querySelector('.hero-rot');
+    let word = rot && rot.querySelector('.hero-rot-word');
+    if (!rot || !word) return;
+
+    // Medidor oculto: hereda la tipografía de .hero-rot y da el ancho destino.
+    const meas = document.createElement('span');
+    meas.className = 'hero-rot-word';
+    meas.setAttribute('aria-hidden', 'true');
+    meas.style.cssText = 'position:absolute;left:-9999px;top:0;visibility:hidden;white-space:nowrap;';
+    rot.appendChild(meas);
+    const widthOf = (w) => { meas.textContent = w; return meas.offsetWidth; };
+    const hasGsap = () => typeof gsap !== 'undefined';
+
+    let idx = 0, timer = 0, running = false, visible = true, inView = true, animating = false;
+
+    const schedule = () => {
+      clearTimeout(timer);
+      if (!running || !visible || !inView || animating) return;
+      timer = setTimeout(tick, HERO_ROT_CADENCE);
+    };
+
+    function tick() {
+      if (!running || !visible || !inView) return;
+      const next = (idx + 1) % HERO_WORDS.length;
+      const curW = rot.getBoundingClientRect().width;
+      const nextW = widthOf(HERO_WORDS[next]);
+
+      const incoming = document.createElement('span');
+      incoming.className = 'hero-rot-word';
+      incoming.setAttribute('aria-hidden', 'true');
+      incoming.textContent = HERO_WORDS[next];
+      incoming.style.cssText = 'position:absolute;left:50%;top:0;';
+      rot.appendChild(incoming);
+
+      const outgoing = word;
+      rot.style.width = curW + 'px';                 // congela el ancho para animarlo
+      outgoing.style.cssText = 'position:absolute;left:50%;top:0;';  // centra ambas capas
+
+      animating = true;
+      const finish = () => {
+        outgoing.remove();
+        incoming.style.cssText = '';                 // vuelve al flujo (palabra actual)
+        rot.style.width = '';                         // ancho auto: se ajusta a la nueva
+        word = incoming; idx = next; animating = false;
+        schedule();
+      };
+
+      gsap.set(outgoing, { xPercent: -50, yPercent: 0, opacity: 1 });
+      gsap.set(incoming, { xPercent: -50, yPercent: 100, opacity: 0 });
+      gsap.timeline({ onComplete: finish })
+        .to(outgoing, { yPercent: -100, opacity: 0, duration: HERO_ROT_DUR, ease: 'power3.inOut' }, 0)
+        .to(incoming, { yPercent: 0, opacity: 1, duration: HERO_ROT_DUR, ease: 'power3.inOut' }, 0)
+        .to(rot, { width: nextW + 'px', duration: HERO_ROT_DUR, ease: 'power3.inOut' }, 0);
+    }
+
+    // revealHero() lo arranca cuando el H1 ya es visible.
+    state.startHeroRotator = () => {
+      if (running || reducedMotion || !hasGsap()) return;   // reduced-motion/sin gsap: estático
+      running = true;
+      schedule();
+    };
+
+    // Pausas para no gastar ciclos: pestaña oculta o hero fuera de vista.
+    document.addEventListener('visibilitychange', () => { visible = !document.hidden; schedule(); });
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver((e) => { inView = e[0].isIntersecting; schedule(); }, { threshold: 0 }).observe(rot);
+    }
+  }
+
+  /* ----------------------------------------------------------
      REVELADO DEL HERO
      ---------------------------------------------------------- */
   function revealHero() {
@@ -850,8 +962,6 @@
       flip(ref(r), 'transform 1.1s cubic-bezier(0.22,1,0.36,1)', 0.05 + 0.12 * i,
         (el) => { el.style.transform = 'scaleX(1)'; });
     });
-    flip(ref('word'), 'clip-path 1.25s cubic-bezier(0.76,0,0.24,1)', 0.28,
-      (el) => { el.style.clipPath = 'inset(0 0% 0 0)'; });
 
     // Escalonado corto: la promesa (H1) tiene que leerse en ~2 s.
     const ins = hero ? hero.querySelectorAll('[data-hero-in]') : [];
@@ -862,6 +972,9 @@
 
     // El telón ya subió: a partir de aquí una vista de CTA es una vista real.
     if (state.arrancarVistas) state.arrancarVistas();
+
+    // Con el H1 ya visible, arranca el rotador del producto en la pregunta.
+    if (state.startHeroRotator) state.startHeroRotator();
   }
 
   /* ----------------------------------------------------------
@@ -873,10 +986,6 @@
       state.raf = null;
       const y = window.scrollY || window.pageYOffset;
       const vh = window.innerHeight;
-
-      // Logo central de la nav tras el hero
-      const nl = ref('navLogo');
-      if (nl) nl.style.opacity = y > vh * 0.75 ? '1' : '0';
 
       // Velo bajo la nav: en móvil el contenido pasa por debajo y sin
       // fondo se vuelve ilegible. Arriba del todo sigue flotando limpia.
@@ -901,6 +1010,14 @@
           wm.style.opacity = String(1 - p);
           const foot = ref('heroFoot');
           if (foot) foot.style.transform = 'translateY(' + dy + 'px)';
+          // Lumo sube con el pie y, en vez de desvanecerse, SE ENCOGE (se aleja).
+          // La sección entera sale de cuadro al seguir el scroll, así que no hace
+          // falta el fade para que no quede bajo la nav.
+          const lb = ref('lumo');
+          if (lb) {
+            const ls = reducedMotion ? 1 : 1 - p * 0.5;   // reduced-motion: sin encoger
+            lb.style.transform = 'translateY(' + dy + 'px) scale(' + ls + ')';
+          }
         }
       }
 

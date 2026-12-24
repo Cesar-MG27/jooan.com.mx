@@ -58,6 +58,10 @@
 <script defer src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
 <script defer src="js/main.js?v=14"></script>
+<!-- Lumo (búho 3D del hero): Three.js por CDN y lumo.js por import map,
+     así el ?v= del deploy también le cambia la versión a lumo.js -->
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/","lumo":"./js/lumo.js?v=14","lumo-beam":"./js/lumo-beam.js?v=14"}}</script>
+<script type="module" src="js/lumo-hero.js?v=14"></script>
 
 <!-- Google tag (gtag.js) -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-YN6P41N6KZ"></script>
@@ -144,7 +148,7 @@
   <!-- FILM GRAIN -->
   <div aria-hidden="true" class="grain"></div>
 
-  <!-- PRELOADER: el distintivo (triángulo naranja cortado por la j) se
+  <!-- PRELOADER: el distintivo (triángulo azul cortado por la j) se
        pinta en franjas. El pincel es un trazo grueso dentro de la máscara:
        al avanzar su dashoffset descubre el relleno. La j va en negro en las
        dos máscaras (relleno y contorno), así es hueco real sobre cualquier
@@ -180,7 +184,7 @@
       <a href="#soluciones" class="lk-dim nav-link">Soluciones</a>
     </div>
 
-    <a data-ref="navLogo" href="#inicio" class="nav-logo nav-logo--float">joan</a>
+    <a data-ref="navLogo" href="#inicio" class="nav-logo">joan</a>
 
     <div class="nav-right">
       <span data-ref="navClock" class="nav-clock">MX —:—</span>
@@ -228,11 +232,9 @@
     </div>
   </div>
 
-  <!-- BOTÓN FLOTANTE DE WHATSAPP — solo móvil (la píldora de contacto del nav se oculta ≤900px) -->
-  <a data-cta="float_whatsapp" class="wa-float" href="https://wa.me/525634559095?text=Hola%20joan%2C%20vi%20tu%20sitio%20y%20me%20gustar%C3%ADa%20platicar%20sobre%20un%20proyecto." target="_blank" rel="noopener" aria-label="Escríbeme por WhatsApp">
-    <svg class="wa-float-ic" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path fill="currentColor" d="M19.05 4.91A9.82 9.82 0 0 0 12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38a9.9 9.9 0 0 0 4.79 1.22h.004c5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.02ZM12.04 20.15h-.003a8.23 8.23 0 0 1-4.19-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.2 8.2 0 0 1-1.26-4.38c0-4.54 3.7-8.23 8.25-8.23 2.2 0 4.27.86 5.83 2.42a8.19 8.19 0 0 1 2.41 5.82c0 4.54-3.7 8.24-8.24 8.24Zm4.52-6.16c-.25-.12-1.47-.72-1.69-.81-.23-.08-.39-.12-.56.13-.16.25-.64.81-.78.97-.14.17-.29.19-.54.06-.25-.12-1.05-.39-1.99-1.23-.74-.66-1.23-1.47-1.38-1.72-.14-.25-.02-.38.11-.51.11-.11.25-.29.37-.43.12-.15.16-.25.25-.42.08-.17.04-.31-.02-.43-.06-.12-.56-1.34-.76-1.84-.2-.48-.4-.42-.56-.43l-.48-.01c-.17 0-.43.06-.66.31-.23.25-.86.85-.86 2.07 0 1.22.89 2.4 1.01 2.56.12.17 1.75 2.67 4.23 3.74.59.26 1.05.41 1.41.52.59.19 1.13.16 1.56.1.48-.07 1.47-.6 1.68-1.18.21-.58.21-1.07.14-1.18-.06-.11-.22-.17-.47-.29Z"/></svg>
-    <span class="wa-float-tx">WhatsApp</span>
-  </a>
+  <!-- (El botón flotante global de WhatsApp se retiró de esta página: el FAB
+       del hero, fijo abajo-derecha, ya cubre el contacto permanente. Sigue en
+       proyecto.html / plantilla-almavera.html, que no tienen ese FAB.) -->
 
   <main>
 
@@ -240,37 +242,51 @@
   <section id="inicio" data-ref="hero" class="hero" aria-label="Presentación">
 
     <!-- PRUEBAS (plazos y respuesta) + FILETE -->
-    <div class="full">
-      <div class="hero-meta">
-        <div data-hero-in><b>Sitios, apps y tiendas</b><br>a la medida</div>
-        <div data-hero-in><b>Diseño y código</b><br>una sola persona</div>
-        <div data-hero-in><b>Respondo</b><br>el mismo día</div>
-      </div>
-      <div data-ref="railTop" class="hero-rule hero-rule--top" aria-hidden="true"></div>
+
+
+    <!-- LA PROMESA (H1), centrada arriba. La firma "joan" vive en la nav.
+         El producto rota solo (rolodex) dentro de la pregunta; js/main.js lo
+         anima. La ranura va aria-hidden y la frase completa vive en .sr-only. -->
+    <div data-ref="wordmark" class="hero-stage">
+      <h1 data-hero-in class="h-sec hero-title hero-q">¿Tu negocio necesita<br>
+        <span class="hero-rot" aria-hidden="true"><span class="hero-rot-word">website</span></span><span class="hero-q-mark" aria-hidden="true">?</span>
+        <span class="sr-only">¿Tu negocio necesita website, software, catálogo, reservaciones o menú?</span>
+      </h1>
     </div>
 
-    <!-- ESPÉCIMEN: la firma y la promesa (H1) sobre la misma línea base.
-         "joan" y la palabra enfatizada del H1 ("necesita.") van en la
-         serif: se leen como un bloque. -->
-    <div data-ref="wordmark" class="hero-stage">
-      <div class="hero-lockup">
-        <p data-ref="word" class="word" aria-hidden="true">joan</p>
-        <h1 data-hero-in class="h-sec hero-title">Construyo el software que tu negocio <span class="hero-title-em">necesita.</span></h1>
-      </div>
+    <!-- LUMO: búho 3D centrado al pie, con la cabeza un poco encimada sobre
+         el H1. js/lumo-hero.js lo carga y fija su tamaño y posición. -->
+    <div data-ref="lumo" class="hero-lumo">
+      <div data-ref="lumoSlot" data-hero-in class="hero-lumo-in"></div>
     </div>
 
     <!-- FILETE INFERIOR + DESCRIPCIÓN Y ENLACES -->
     <div data-ref="heroFoot" class="full">
       <div data-ref="railBot" class="hero-rule" aria-hidden="true"></div>
       <div class="hero-foot">
-        <p data-hero-in class="hero-sub">Sitios web, aplicaciones, sistemas de reservación y tiendas en línea. Tú me cuentas qué necesita tu negocio; yo lo diseño, lo programo y respondo por el resultado. En CDMX, para cualquier giro.</p>
-        <div data-hero-in class="hero-ctas">
-          <a data-cta="hero_whatsapp" href="https://wa.me/525634559095?text=Hola%20joan%2C%20vi%20tu%20sitio%20y%20me%20gustar%C3%ADa%20platicar%20sobre%20un%20proyecto." target="_blank" rel="noopener" class="cta-underline">Escríbeme por WhatsApp <span class="arrow" aria-hidden="true">↗</span></a>
-          <a data-cta="hero_ver_soluciones" href="#soluciones" class="cta-underline">Ver soluciones <span class="arrow" aria-hidden="true">→</span></a>
-          <a data-cta="hero_ver_trabajo" href="#trabajo" class="cta-underline">Ver el trabajo <span class="arrow" aria-hidden="true">↓</span></a>
-        </div>
+        <p data-hero-in class="hero-sub">Sitios web, aplicaciones, sistemas de reservación y tiendas en línea. Yo lo diseño, lo programo y respondo por el resultado. Desde CDMX, para cualquier giro.</p>
       </div>
     </div>
+
+    <!-- Acciones flotantes del hero: fijas abajo-izquierda, apiladas una sobre
+         otra. Cada una es un círculo con icono que revela su texto al pasar el
+         cursor. Van como hijas directas de .hero (no del pie .full, que recibe
+         transform en el scroll y rompería el position:fixed) y conservan
+         data-hero-in para entrar con el resto del hero. -->
+    <nav data-hero-in class="hero-ctas" aria-label="Acciones">
+      <a data-cta="hero_whatsapp" href="https://wa.me/525634559095?text=Hola%20joan%2C%20vi%20tu%20sitio%20y%20me%20gustar%C3%ADa%20platicar%20sobre%20un%20proyecto." target="_blank" rel="noopener" class="cta-fab cta-fab--wa" aria-label="Escríbeme por WhatsApp">
+        <span class="cta-fab-ic" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" focusable="false"><path fill="currentColor" d="M19.05 4.91A9.82 9.82 0 0 0 12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38a9.9 9.9 0 0 0 4.79 1.22h.004c5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.02ZM12.04 20.15h-.003a8.23 8.23 0 0 1-4.19-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.2 8.2 0 0 1-1.26-4.38c0-4.54 3.7-8.23 8.25-8.23 2.2 0 4.27.86 5.83 2.42a8.19 8.19 0 0 1 2.41 5.82c0 4.54-3.7 8.24-8.24 8.24Zm4.52-6.16c-.25-.12-1.47-.72-1.69-.81-.23-.08-.39-.12-.56.13-.16.25-.64.81-.78.97-.14.17-.29.19-.54.06-.25-.12-1.05-.39-1.99-1.23-.74-.66-1.23-1.47-1.38-1.72-.14-.25-.02-.38.11-.51.11-.11.25-.29.37-.43.12-.15.16-.25.25-.42.08-.17.04-.31-.02-.43-.06-.12-.56-1.34-.76-1.84-.2-.48-.4-.42-.56-.43l-.48-.01c-.17 0-.43.06-.66.31-.23.25-.86.85-.86 2.07 0 1.22.89 2.4 1.01 2.56.12.17 1.75 2.67 4.23 3.74.59.26 1.05.41 1.41.52.59.19 1.13.16 1.56.1.48-.07 1.47-.6 1.68-1.18.21-.58.21-1.07.14-1.18-.06-.11-.22-.17-.47-.29Z"/></svg>
+        </span>
+        <span class="cta-fab-txt">Escríbeme por WhatsApp</span>
+      </a>
+      <a data-cta="hero_ver_soluciones" href="#soluciones" class="cta-fab cta-fab--light" aria-label="Ver soluciones">
+        <span class="cta-fab-ic" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M12 5v14M6 13l6 6 6-6"/></svg>
+        </span>
+        <span class="cta-fab-txt">Ver soluciones</span>
+      </a>
+    </nav>
   </section>
 
   <!-- MANIFIESTO -->
